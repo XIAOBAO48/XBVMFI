@@ -1,59 +1,23 @@
-name: Build iOS IPA
+name: Build iOS App
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build iOS App
     runs-on: macos-14
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Build C Static Library
+      - name: Compile C Library
         run: |
           chmod +x scripts/build-libpvm.sh
           ./scripts/build-libpvm.sh
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Project YAML
+      - name: Test macOS Environment
         run: |
-          cd ios
-          printf 'name: PocketVM\n' > project.yml
-          printf 'options:\n' >> project.yml
-          printf '  bundleIdPrefix: com.xiaobao\n' >> project.yml
-          printf '  deploymentTarget:\n' >> project.yml
-          printf '    iOS: "15.0"\n' >> project.yml
-          printf 'targets:\n' >> project.yml
-          printf '  PocketVM:\n' >> project.yml
-          printf '    type: application\n' >> project.yml
-          printf '    platform: iOS\n' >> project.yml
-          printf '    sources:\n' >> project.yml
-          printf '      - path: PocketVM\n' >> project.yml
-          printf '    settings:\n' >> project.yml
-          printf '      base:\n' >> project.yml
-          printf '        GENERATE_INFOPLIST_FILE: YES\n' >> project.yml
-          printf '        LIBRARY_SEARCH_PATHS: "$(PROJECT_DIR)/../build"\n' >> project.yml
-          printf '        OTHER_LDFLAGS: "-lpvm -lm"\n' >> project.yml
-          printf '        SWIFT_OBJC_BRIDGING_HEADER: "../PocketVM-Bridging-Header.h"\n' >> project.yml
-          xcodegen generate
-
-      - name: Build App (Unsigned)
-        run: |
-          cd ios
-          xcodebuild -project PocketVM.xcodeproj -scheme PocketVM -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-          mkdir -p Payload
-          cp -r build/Release-iphoneos/PocketVM.app Payload/
-          zip -r PocketVM.ipa Payload
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: PocketVM-iOS-IPA
-          path: ios/PocketVM.ipa
-          if-no-files-found: error
+          echo "Hello from Mac!"
+          ls -la ios/

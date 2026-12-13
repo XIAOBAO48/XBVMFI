@@ -1,46 +1,65 @@
-name: build-libpvm
+name: Build iOS IPA
 
 on:
   push:
     branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build libpvm (iOS)
+    name: Build iOS App
     runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - name: Toolchain 版本
+      - name: Build C Static Library (libpvm.a)
         run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-          clang --version
+          chmod +x scripts/build-libpvm.sh
+          ./scripts/build-libpvm.sh
 
-      - name: 赋予构建脚本执行权限
-        run: chmod +x scripts/build-libpvm.sh
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: 编译 libpvm.a + xcframework
-        run: ./scripts/build-libpvm.sh
-
-      - name: 校验产物
+      - name: Generate Xcode Project
         run: |
-          echo "--- device ---"
-          lipo -info build/libpvm-ios.a
-          lipo -info build/libpvm-sim.a
-          echo "--- 导出符号 ---"
-          nm -gU build/libpvm-ios.a | grep -E " T _pvm_" | sort
-          test -d build/libpvm.xcframework
+          # 动态生成一个 project.yml，让 xcodegen 把 Swift 和 C 库绑在一起
+          cat > ios/project.yml <<EOF
+          name: PocketVM
+          options:
+            bundleIdPrefix: com.xiaobao
+            deploymentTarget:
+              iOS: "15.0"
+          targets:
+            PocketVM:
+              type: application
+              platform: iOS
+              sources:
+                - path: PocketVM
+              settings:
+                base:
+                  INFOPLIST_FILE: ""
+                  GENERATE_INFOPLIST_FILE: YES
+                  LIBRARY_SEARCH_PATHS: "\$(PROJECT_DIR)/../build"
+                  OTHER_LDFLAGS: "-lpvm -lm"
+                  SWIFT_OBJC_BRIDGING_HEADER: "../PocketVM-Bridging-Header.h"
+          EOF
+          cd ios && xcodegen generate
 
-      - name: 上传产物
+      - name: Build App (Unsigned)
+        run: |
+          cd ios
+          # 编译出未签名的 .app
+          xcodebuild -project PocketVM.xcodeproj -scheme PocketVM -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          
+          # 把 .app 打包成 .ipa
+          mkdir -p Payload
+          cp -r build/Release-iphoneos/PocketVM.app Payload/
+          zip -r PocketVM.ipa Payload
+
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: libpvm-xcframework
-          path: |
-            build/libpvm.xcframework
-            build/libpvm-ios.a
-            build/libpvm-sim.a
-            include/pvm.h
+          name: PocketVM-iOS-IPA
+          path: ios/PocketVM.ipa
           if-no-files-found: error

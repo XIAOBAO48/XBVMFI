@@ -1,0 +1,23 @@
+virtio-blk: disk.img, 41943040 bytes, 81920 sectors
+booting kernel (raw Image) at 0x80200000, dtb at 0x8f000000, S-mode, no firmware
+[    1.314572] NET: Registered protocol family 17
+[    1.316978] 9pnet: Installing 9P2000 support
+cat /proc/version
+echo OK_DONE
+[    1.337823] EXT4-fs (vda): couldn't mount as ext3 due to feature incompatibilities
+[    1.340776] EXT4-fs (vda): mounting ext2 file system using the ext4 subsystem
+[    1.367806] EXT4-fs (vda): mounted filesystem without journal. Opts: (null)
+[    1.368731] VFS: Mounted root (ext2 filesystem) on device 254:0.
+[    1.370941] devtmpfs: mounted
+[    1.372802] Freeing unused kernel memory: 84K
+[    1.373359] This architecture does not have kernel memory protection.
+
+================================================
+  PocketVM: Linux booted, rootfs on /dev/vda
+================================================
+/bin/sh: can't access tty; job control turned off
+~ # cat /proc/version
+Linux version 4.15.0-00049-ga3b1e7a-dirty (bellard@localhost.localdomain) (gcc version 7.3.0 (Buildroot 2016.08-git-svn30683)) #11 Thu Nov 8 20:30:26 CET 2018
+~ # echo OK_DONE
+OK_DONE
+~ # 

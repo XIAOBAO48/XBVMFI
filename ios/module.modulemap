@@ -1,0 +1,6 @@
+// 可选：想用 `import libpvm` 而不是桥接头时，把本文件加到 target 的
+// Framework Search Paths / Module Map 里，并把 libpvm.a 作为依赖链接。
+module libpvm {
+    header "pvm.h"
+    export *
+}

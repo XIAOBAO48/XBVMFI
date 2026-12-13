@@ -1,0 +1,46 @@
+name: build-libpvm
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build libpvm (iOS)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain 版本
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          clang --version
+
+      - name: 赋予构建脚本执行权限
+        run: chmod +x scripts/build-libpvm.sh
+
+      - name: 编译 libpvm.a + xcframework
+        run: ./scripts/build-libpvm.sh
+
+      - name: 校验产物
+        run: |
+          echo "--- device ---"
+          lipo -info build/libpvm-ios.a
+          lipo -info build/libpvm-sim.a
+          echo "--- 导出符号 ---"
+          nm -gU build/libpvm-ios.a | grep -E " T _pvm_" | sort
+          test -d build/libpvm.xcframework
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: libpvm-xcframework
+          path: |
+            build/libpvm.xcframework
+            build/libpvm-ios.a
+            build/libpvm-sim.a
+            include/pvm.h
+          if-no-files-found: error

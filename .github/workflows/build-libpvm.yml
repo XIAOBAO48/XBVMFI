@@ -1,4 +1,4 @@
-name: Build iOS App
+name: Test Mac
 
 on:
   push:
@@ -9,15 +9,5 @@ jobs:
   build:
     runs-on: macos-14
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Compile C Library
-        run: |
-          chmod +x scripts/build-libpvm.sh
-          ./scripts/build-libpvm.sh
-
-      - name: Test macOS Environment
-        run: |
-          echo "Hello from Mac!"
-          ls -la ios/
+      - name: Say Hello
+        run: echo "Hello from Mac!"

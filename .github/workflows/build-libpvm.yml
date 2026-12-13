@@ -1,4 +1,4 @@
-name: Test Mac
+name: Build iOS IPA
 
 on:
   push:
@@ -9,5 +9,52 @@ jobs:
   build:
     runs-on: macos-14
     steps:
-      - name: Say Hello
-        run: echo "Hello from Mac!"
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Compile C Library (Build libpvm.a)
+        run: |
+          chmod +x scripts/build-libpvm.sh
+          ./scripts/build-libpvm.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project Configuration
+        run: |
+          cd ios
+          cat > project.yml <<EOF
+          name: PocketVM
+          options:
+            bundleIdPrefix: com.xiaobao
+            deploymentTarget:
+              iOS: "15.0"
+          targets:
+            PocketVM:
+              type: application
+              platform: iOS
+              sources:
+                - path: PocketVM
+              settings:
+                base:
+                  GENERATE_INFOPLIST_FILE: YES
+                  LIBRARY_SEARCH_PATHS: "\$(PROJECT_DIR)/../build"
+                  OTHER_LDFLAGS: "-lpvm -lm"
+                  SWIFT_OBJC_BRIDGING_HEADER: "../PocketVM-Bridging-Header.h"
+          EOF
+          xcodegen generate
+
+      - name: Build App (Unsigned)
+        run: |
+          cd ios
+          xcodebuild -project PocketVM.xcodeproj -scheme PocketVM -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p Payload
+          cp -r build/Release-iphoneos/PocketVM.app Payload/
+          zip -r PocketVM.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocketVM-iOS-IPA
+          path: ios/PocketVM.ipa
+          if-no-files-found: error
